@@ -162,10 +162,17 @@ window.addEventListener('DOMContentLoaded', async () => {
     const parsed = JSON.parse(savedData);
     if (!parsed.key || !parsed.deviceId) throw new Error('invalid_session');
     const check = await haxApi('/api/check', { code: parsed.key });
-    if (!check.valid) throw new Error(check.reason || 'invalid_key');
+    if (!check.valid) {
+      if (check.reason === 'subscription_distribution_banned') throw new Error(translations[currentLang].errDistributionBanned);
+      throw new Error(check.reason || 'invalid_key');
+    }
     const deviceDetails = await getDeviceDetails();
     const verified = await haxApi('/api/verify', { code: parsed.key, device_id: parsed.deviceId, ...deviceDetails });
-    if (!verified.valid) throw new Error(verified.reason || 'invalid_key');
+    if (!verified.valid) {
+      if (verified.reason === 'key_locked_another_device' || verified.reason === 'max_devices_reached') throw new Error(translations[currentLang].errKeyLocked);
+      if (verified.reason === 'subscription_distribution_banned') throw new Error(translations[currentLang].errDistributionBanned);
+      throw new Error(verified.reason || 'invalid_key');
+    }
     if (!verified.happ_url || !verified.happ_url.startsWith('happ://crypt5/')) throw new Error('تعذر تجهيز رابط Happ المشفّر');
     const expiry = Date.parse(verified.expires_at || check.expires_at);
     const created = Date.parse(check.created_at || Date.now());
