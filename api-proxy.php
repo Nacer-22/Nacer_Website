@@ -40,7 +40,7 @@ $path = (string)($_GET['path'] ?? '');
 $method = strtoupper((string)($_SERVER['REQUEST_METHOD'] ?? 'GET'));
 
 $allowed = [
-    'GET' => ['/health', '/api/public/maintenance', '/api/public/site/visit'],
+    'GET' => ['/health', '/api/public/maintenance', '/api/public/site/visit', '/api/public/site/access-check'],
     'POST' => ['/api/check', '/api/verify'],
 ];
 
@@ -84,6 +84,8 @@ $options = [
         $HAX_SITE_PROXY_SECRET !== '' ? 'X-Hax-Proxy-Secret: ' . $HAX_SITE_PROXY_SECRET : null,
         $clientIp !== '' ? 'X-Hax-Client-IP: ' . $clientIp : null,
         'X-Hax-Visitor-ID: ' . $visitorId,
+        'X-Hax-Site-Path: ' . substr((string)($_SERVER['REQUEST_URI'] ?? '/'), 0, 300),
+        'X-Hax-Client-UA: ' . substr((string)($_SERVER['HTTP_USER_AGENT'] ?? ''), 0, 240),
         'X-Hax-Page: ' . substr((string)($_SERVER['HTTP_REFERER'] ?? '/'), 0, 300)
     ], static fn($value) => $value !== null)),
     CURLOPT_CUSTOMREQUEST => $method,
