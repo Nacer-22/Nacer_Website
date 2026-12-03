@@ -3,7 +3,8 @@ const API_BASE_URL = '/api-proxy.php';
 const apiUrl = path => API_BASE_URL + '?path=' + encodeURIComponent(path);
 const STORAGE_KEY = 'hax_non_root_client_access';
 const DEVICE_KEY = 'hax_non_root_device_id';
-let currentHappUrl = '';\nlet currentDeviceDetails = null;
+let currentHappUrl = '';
+let currentDeviceDetails = null;
 const getDeviceId = () => {
   let id = localStorage.getItem(DEVICE_KEY);
   if (!id) { id = (window.crypto && crypto.randomUUID) ? crypto.randomUUID() : 'hax-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2); localStorage.setItem(DEVICE_KEY, id); }
