@@ -459,11 +459,31 @@ function logout() {
   document.getElementById('accessKey').value = '';
 }
 
-function launchVpnHub() {
+async function launchVpnHub() {
   if (!currentHappUrl || !currentHappUrl.startsWith('happ://crypt5/')) {
     showError('رابط اشتراك Happ المشفّر غير متوفر. أعد التحقق من الكود.');
     return;
   }
+
+  // Check server-side revocation before handing the encrypted URL to Happ.
+  try {
+    const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}');
+    if (saved.key) {
+      const check = await haxApi('/api/check', { code: saved.key });
+      if (!check.valid) {
+        const message = check.reason === 'subscription_distribution_banned'
+          ? translations[currentLang].errDistributionBanned
+          : (check.reason === 'code_expired' ? 'الكود منتهي الصلاحية' : translations[currentLang].errInvalid);
+        logout();
+        showError(message);
+        return;
+      }
+    }
+  } catch (error) {
+    showError(error.message || translations[currentLang].errConn);
+    return;
+  }
+
   showToast(translations[currentLang].launching);
   setTimeout(() => {
     window.location.href = currentHappUrl;
