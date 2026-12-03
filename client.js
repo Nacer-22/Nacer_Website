@@ -3,7 +3,7 @@ const API_BASE_URL = '/api-proxy.php';
 const apiUrl = path => API_BASE_URL + '?path=' + encodeURIComponent(path);
 const STORAGE_KEY = 'hax_non_root_client_access';
 const DEVICE_KEY = 'hax_non_root_device_id';
-let currentHappUrl = '';
+let currentHappUrl = '';\nlet currentDeviceDetails = null;
 const getDeviceId = () => {
   let id = localStorage.getItem(DEVICE_KEY);
   if (!id) { id = (window.crypto && crypto.randomUUID) ? crypto.randomUUID() : 'hax-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2); localStorage.setItem(DEVICE_KEY, id); }
@@ -108,6 +108,9 @@ const translations = {
     activeKeyTitle: "مفتاح الدخول النشط",
     copyBtn: "نسخ",
     deviceLbl: "الجهاز",
+    deviceIdentityTitle: "هوية هذا الجهاز",
+    deviceIdentityNameLabel: "اسم الجهاز",
+    deviceIdentityIdLabel: "معرّف الجهاز",
     joinLbl: "تاريخ الانضمام",
     expiryLbl: "تاريخ الانتهاء",
     subscribeBtn: "إضافة الاشتراك",
@@ -147,6 +150,9 @@ const translations = {
     activeKeyTitle: "Active Access Key",
     copyBtn: "Copy",
     deviceLbl: "Device",
+    deviceIdentityTitle: "THIS DEVICE",
+    deviceIdentityNameLabel: "Device name",
+    deviceIdentityIdLabel: "Device ID",
     joinLbl: "Joined",
     expiryLbl: "Expires",
     subscribeBtn: "Add Subscription",
@@ -182,6 +188,7 @@ window.addEventListener('DOMContentLoaded', async () => {
   await refreshClientMaintenance();
   setInterval(refreshClientMaintenance, 12000);
   applyLanguage(currentLang);
+  currentDeviceDetails = await getDeviceDetails();
   if (haxClientMaintenance) return;
   const savedData = localStorage.getItem(STORAGE_KEY);
   if (!savedData) return;
@@ -294,6 +301,7 @@ async function login() {
     }
     const deviceId = getDeviceId();
     const deviceDetails = await getDeviceDetails();
+    currentDeviceDetails = deviceDetails;
     const verified = await haxApi('/api/verify', { code: key, device_id: deviceId, ...deviceDetails });
     if (!verified.valid) {
       if (verified.reason === 'key_locked_another_device' || verified.reason === 'max_devices_reached') throw new Error(translations[currentLang].errKeyLocked);
@@ -369,22 +377,36 @@ async function getDeviceDetails() {
 }
 
 function detectDeviceLabel() {
+  const details = currentDeviceDetails || {};
+  const model = String(details.device_model || '').trim();
+  if (model && !/^(Android phone|جهاز غير محدد|Linux device)/i.test(model)) return model.slice(0, 34);
   const ua = navigator.userAgent || '';
   const platform = navigator.userAgentData?.platform || navigator.platform || '';
   if (/iPad|iPhone|iPod/i.test(ua) || (platform === 'MacIntel' && navigator.maxTouchPoints > 1)) return 'iPhone / iPad';
-  if (/Android/i.test(ua)) return 'Android';
-  if (/Windows/i.test(ua) || /Win/i.test(platform)) return 'Windows';
-  if (/CrOS/i.test(ua)) return 'ChromeOS';
-  if (/Mac OS X|Macintosh/i.test(ua) || /Mac/i.test(platform)) return 'macOS';
-  if (/Linux/i.test(ua) || /Linux/i.test(platform)) return 'Linux';
-  return 'غير معروف';
+  if (/Android/i.test(ua)) return 'Android phone';
+  if (/Windows/i.test(ua) || /Win/i.test(platform)) return 'Windows PC';
+  if (/CrOS/i.test(ua)) return 'Chromebook';
+  if (/Mac OS X|Macintosh/i.test(ua) || /Mac/i.test(platform)) return 'Mac';
+  if (/Linux/i.test(ua) || /Linux/i.test(platform)) return 'Linux device';
+  return 'Unknown device';
+}
+
+function renderDeviceIdentity() {
+  const name = document.getElementById('settingsDeviceName');
+  const idNode = document.getElementById('settingsDeviceId');
+  const model = (currentDeviceDetails && currentDeviceDetails.device_model) || detectDeviceLabel();
+  const deviceId = getDeviceId().replace(/-/g, '').toUpperCase();
+  if (name) name.textContent = String(model).slice(0, 52);
+  if (idNode) idNode.textContent = 'HAX-' + deviceId.slice(0, 8);
 }
 
 function openDashboard(key, expiry, created, happUrl) {
   currentHappUrl = (typeof happUrl === 'string' && happUrl.startsWith('happ://crypt5/')) ? happUrl : '';
   document.getElementById('displayKey').textContent = key;
   document.getElementById('deviceOs').textContent = detectDeviceLabel();
-  
+  document.getElementById('deviceOs').classList.add('device-model-value');
+  renderDeviceIdentity();
+
   const options = { year: 'numeric', month: 'short', day: 'numeric' };
   document.getElementById('activationDate').textContent = new Date(created).toLocaleDateString('en-US', options);
   document.getElementById('expiryDate').textContent = new Date(expiry).toLocaleDateString('en-US', options);
@@ -487,6 +509,7 @@ function copyKey() {
 function logout() {
   if (timerInterval) clearInterval(timerInterval);
   currentHappUrl = '';
+  currentDeviceDetails = null;
   localStorage.removeItem(STORAGE_KEY);
   document.getElementById('dashView').classList.remove('active');
   document.getElementById('loginView').classList.add('active');
