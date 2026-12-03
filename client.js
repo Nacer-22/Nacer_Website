@@ -102,6 +102,8 @@ const translations = {
     errEmpty: "يرجى إدخال مفتاح الدخول",
     errFormat: "صيغة المفتاح غير صحيحة",
     errInvalid: "مفتاح غير صالح أو منتهي الصلاحية",
+    errKeyLocked: "The key is locked on another device 📛",
+    errDistributionBanned: "Stop, you fool, from trying to hack into a website and steal its data or distribute its contents 😂",
     errConn: "خطأ في الاتصال بالسيرفر",
     checking: "⏳ جاري التحقق...",
     pasted: "✔ تم اللصق",
@@ -139,6 +141,8 @@ const translations = {
     errEmpty: "Please enter access key",
     errFormat: "Invalid key format",
     errInvalid: "Invalid or expired key",
+    errKeyLocked: "The key is locked on another device 📛",
+    errDistributionBanned: "Stop, you fool, from trying to hack into a website and steal its data or distribute its contents 😂",
     errConn: "Server connection error",
     checking: "⏳ Checking...",
     pasted: "✔ Pasted",
@@ -248,13 +252,15 @@ async function login() {
       if (check.reason === 'maintenance') throw new Error('الخدمة تحت الصيانة حالياً');
       if (check.reason === 'code_expired') throw new Error('الكود منتهي الصلاحية');
       if (check.reason === 'code_disabled') throw new Error('تم إيقاف هذا الكود');
+      if (check.reason === 'subscription_distribution_banned') throw new Error(translations[currentLang].errDistributionBanned);
       throw new Error(translations[currentLang].errInvalid);
     }
     const deviceId = getDeviceId();
     const deviceDetails = await getDeviceDetails();
     const verified = await haxApi('/api/verify', { code: key, device_id: deviceId, ...deviceDetails });
     if (!verified.valid) {
-      if (verified.reason === 'max_devices_reached') throw new Error('تم بلوغ الحد الأقصى للأجهزة لهذا الكود');
+      if (verified.reason === 'key_locked_another_device' || verified.reason === 'max_devices_reached') throw new Error(translations[currentLang].errKeyLocked);
+      if (verified.reason === 'subscription_distribution_banned') throw new Error(translations[currentLang].errDistributionBanned);
       if (verified.reason === 'maintenance') throw new Error('الخدمة تحت الصيانة حالياً');
       if (verified.reason === 'happ_link_unavailable') throw new Error(verified.error || 'تعذر إنشاء رابط Happ المشفّر');
       throw new Error(translations[currentLang].errInvalid);
@@ -263,7 +269,7 @@ async function login() {
     const expiryTime = Date.parse(verified.expires_at || check.expires_at);
     const createdTime = Date.parse(check.created_at || Date.now());
     if (!Number.isFinite(expiryTime) || expiryTime <= Date.now()) throw new Error('لم تصل مدة صلاحية الكود من الخادم. أعد المحاولة.');
-    localStorage.setItem(STORAGE_KEY, JSON.stringify({ key, expiry: expiryTime, created: createdTime, deviceId, happUrl: verified.happ_url }));
+    localStorage.setItem(STORAGE_KEY, JSON.stringify({ key, expiry: expiryTime, created: createdTime, deviceId }));
     openDashboard(key, expiryTime, createdTime, verified.happ_url);
   } catch(e) {
     showError(e.message || translations[currentLang].errConn);
