@@ -86,6 +86,8 @@ $options = [
         'X-Hax-Visitor-ID: ' . $visitorId,
         'X-Hax-Site-Path: ' . substr((string)($_SERVER['REQUEST_URI'] ?? '/'), 0, 300),
         'X-Hax-Client-UA: ' . substr((string)($_SERVER['HTTP_USER_AGENT'] ?? ''), 0, 240),
+        'X-Hax-Client-Platform: ' . substr((string)($_SERVER['HTTP_SEC_CH_UA_PLATFORM'] ?? ''), 0, 60),
+        'X-Hax-Client-Model: ' . substr((string)($_SERVER['HTTP_SEC_CH_UA_MODEL'] ?? ''), 0, 80),
         'X-Hax-Page: ' . substr((string)($_SERVER['HTTP_REFERER'] ?? '/'), 0, 300)
     ], static fn($value) => $value !== null)),
     CURLOPT_CUSTOMREQUEST => $method,
