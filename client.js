@@ -170,9 +170,12 @@ window.addEventListener('DOMContentLoaded', async () => {
     const expiry = Date.parse(verified.expires_at || check.expires_at);
     const created = Date.parse(check.created_at || Date.now());
     if (!Number.isFinite(expiry) || expiry <= Date.now()) throw new Error('expired');
-    localStorage.setItem(STORAGE_KEY, JSON.stringify({ key: parsed.key, expiry, created, deviceId: parsed.deviceId, happUrl: verified.happ_url }));
+    localStorage.setItem(STORAGE_KEY, JSON.stringify({ key: parsed.key, expiry, created, deviceId: parsed.deviceId }));
     openDashboard(parsed.key, expiry, created, verified.happ_url);
-  } catch(e) { localStorage.removeItem(STORAGE_KEY); }
+  } catch(e) {
+    localStorage.removeItem(STORAGE_KEY);
+    if (e.message === translations[currentLang].errKeyLocked || e.message === translations[currentLang].errDistributionBanned) showError(e.message);
+  }
 });
 
 function toggleLanguage() {
