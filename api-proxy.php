@@ -8,11 +8,39 @@ declare(strict_types=1);
 header('Cache-Control: no-store, no-cache, must-revalidate');
 header('X-Content-Type-Options: nosniff');
 
+// This secret lives in a separate, untracked file on the hosting account.
+$HAX_SITE_PROXY_SECRET = '';
+$secretFile = __DIR__ . '/hax-proxy-config.php';
+if (is_file($secretFile)) {
+    require_once $secretFile;
+}
+if (!is_string($HAX_SITE_PROXY_SECRET)) {
+    $HAX_SITE_PROXY_SECRET = '';
+}
+
+// Stable first-party visitor cookie; no browser fingerprinting is used.
+$visitorId = (string)($_COOKIE['hax_site_visitor'] ?? '');
+if (!preg_match('/^[A-Za-z0-9_-]{16,128}$/', $visitorId)) {
+    $visitorId = bin2hex(random_bytes(24));
+    setcookie('hax_site_visitor', $visitorId, [
+        'expires' => time() + 90 * 86400,
+        'path' => '/',
+        'secure' => (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off'),
+        'httponly' => true,
+        'samesite' => 'Lax'
+    ]);
+}
+$clientIp = (string)($_SERVER['REMOTE_ADDR'] ?? '');
+if (!filter_var($clientIp, FILTER_VALIDATE_IP)) {
+    $clientIp = '';
+}
+
+
 $path = (string)($_GET['path'] ?? '');
 $method = strtoupper((string)($_SERVER['REQUEST_METHOD'] ?? 'GET'));
 
 $allowed = [
-    'GET' => ['/health', '/api/public/maintenance'],
+    'GET' => ['/health', '/api/public/maintenance', '/api/public/site/visit'],
     'POST' => ['/api/check', '/api/verify'],
 ];
 
@@ -50,7 +78,14 @@ $options = [
     CURLOPT_TIMEOUT => 22,
     CURLOPT_SSL_VERIFYPEER => true,
     CURLOPT_SSL_VERIFYHOST => 2,
-    CURLOPT_HTTPHEADER => ['Accept: application/json', 'Content-Type: application/json'],
+    CURLOPT_HTTPHEADER => array_values(array_filter([
+        'Accept: application/json',
+        'Content-Type: application/json',
+        $HAX_SITE_PROXY_SECRET !== '' ? 'X-Hax-Proxy-Secret: ' . $HAX_SITE_PROXY_SECRET : null,
+        $clientIp !== '' ? 'X-Hax-Client-IP: ' . $clientIp : null,
+        'X-Hax-Visitor-ID: ' . $visitorId,
+        'X-Hax-Page: ' . substr((string)($_SERVER['HTTP_REFERER'] ?? '/'), 0, 300)
+    ], static fn($value) => $value !== null)),
     CURLOPT_CUSTOMREQUEST => $method,
 ];
 
