@@ -54,6 +54,31 @@ let currentLang = localStorage.getItem('hax_non_root_lang') || 'ar';
 
 let haxClientMaintenance = false;
 let loginInProgress = false;
+let haxSiteAccessBlocked = false;
+
+async function registerSiteVisit() {
+  try {
+    const response = await fetchWithTimeout(apiUrl('/api/public/site/visit'), { cache: 'no-store' }, 8000);
+    const data = await response.json().catch(() => ({}));
+    if (response.status === 403 && data.blocked === true) {
+      haxSiteAccessBlocked = true;
+      const screen = document.getElementById('haxMaintenanceScreen');
+      const app = document.querySelector('.app-container');
+      const title = screen && screen.querySelector('h1');
+      const message = screen && screen.querySelector('p');
+      if (title) title.textContent = '🚫 تم حظر هذا الاتصال';
+      if (message) message.textContent = data.error || 'لا يمكن لهذا العنوان استخدام موقع HAX_NON_ROOT.';
+      if (screen) screen.style.display = 'flex';
+      if (app) app.style.display = 'none';
+      return false;
+    }
+    return true;
+  } catch (_) {
+    // Keep the website available during a temporary tracking-service outage.
+    return true;
+  }
+}
+
 async function refreshClientMaintenance() {
   try {
     const response = await fetchWithTimeout(apiUrl('/api/public/maintenance'), { cache: 'no-store' }, 7000);
@@ -152,6 +177,8 @@ const translations = {
 };
 
 window.addEventListener('DOMContentLoaded', async () => {
+  const siteAccessAllowed = await registerSiteVisit();
+  if (!siteAccessAllowed || haxSiteAccessBlocked) return;
   await refreshClientMaintenance();
   setInterval(refreshClientMaintenance, 12000);
   applyLanguage(currentLang);
