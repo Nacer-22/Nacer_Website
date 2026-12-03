@@ -1,0 +1,27 @@
+name: Package HAX_NON_ROOT Website
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout website source
+        uses: actions/checkout@v4
+      - name: Create complete ZIP
+        run: |
+          mkdir -p release
+          zip -qr release/Nacer_Website_FULL.zip . -x ".git/*" "release/*"
+      - name: Upload ZIP artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: HAX_NON_ROOT_WEBSITE_FULL
+          path: release/Nacer_Website_FULL.zip
+          if-no-files-found: error
+          retention-days: 30
