@@ -1,0 +1,28 @@
+#!/usr/bin/env bash
+set -Eeuo pipefail
+
+ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+OUT_DIR="$ROOT_DIR/dist"
+
+rm -rf "$OUT_DIR"
+mkdir -p "$OUT_DIR"
+
+# Main HAX_NON_ROOT client and Cloudflare Pages Advanced Mode files.
+cp "$ROOT_DIR/index.html" "$ROOT_DIR/client.js" "$ROOT_DIR/_worker.js" "$ROOT_DIR/_headers" "$OUT_DIR/"
+
+# Keep project data and static assets available at their original paths.
+if [ -d "$ROOT_DIR/config" ]; then
+  cp -R "$ROOT_DIR/config" "$OUT_DIR/config"
+fi
+
+if [ -d "$ROOT_DIR/assets" ]; then
+  cp -R "$ROOT_DIR/assets" "$OUT_DIR/assets"
+fi
+
+# Deliberately do not copy api-proxy.php or any server-only source.
+test -s "$OUT_DIR/index.html"
+test -s "$OUT_DIR/client.js"
+test -s "$OUT_DIR/_worker.js"
+test -s "$OUT_DIR/_headers"
+
+echo "Cloudflare Pages output prepared at: $OUT_DIR"
