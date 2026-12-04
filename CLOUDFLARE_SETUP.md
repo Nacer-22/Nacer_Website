@@ -24,7 +24,7 @@ The Wrangler config uses `name: "hax"`. This must match the existing Worker name
 2. Open **Settings → Builds** → **Connect**.
 3. Connect GitHub and select repository `Nacer-22/Nacer_Website`.
 4. Set the production branch to `hax-cloudflare-complete-fix`.
-5. Set the root directory to `/` (repository root).
+5. Leave the root directory blank/default so Cloudflare uses the repository root.
 6. Leave the build command empty. Use deploy command `npx wrangler deploy`.
 7. Save and deploy. No Secret or Variable is needed for this version.
 
