@@ -1,23 +1,41 @@
-# Nacer_Website
+# HAX_NON_ROOT
 
-واجهة **HAX_NON_ROOT** المستوحاة من تصميم لوحة الموزّعين المرجعية، بألوان الأسود والأحمر.
+الموقع الرئيسي لـ **HAX_NON_ROOT**. الواجهة ثابتة، بينما طلبات التحقق تمر عبر Cloudflare Pages Worker إلى خدمة HAX_RESELLER الحالية.
 
-## الملفات
-- `index.html`: واجهة تسجيل الدخول ولوحتي المدير والموزّع.
-- `assets/app.js`: منطق الواجهة واتصال API.
-- `assets/config.js`: عنوان API لخادم HAX_RESELLER.
-- `assets/style.css`: ملف التصميم السابق، غير مستدعى من الصفحة الحالية.
+## نشر الموقع على Cloudflare Pages
 
-## ربط الخادم
-الموقع واجهة ثابتة؛ GitHub Pages لا يشغّل خادم Express. لتفعيل تسجيل الدخول وإنشاء المفاتيح:
+المستودع يحتوي على سكربت تجهيز خاص بـCloudflare. عند إنشاء Pages project اربطه بهذا المستودع واضبط:
 
-1. انشر مشروع `Nacer-22/HAX_RESELLER` على Railway أو Render.
-2. ضع عنوان الخدمة (Origin فقط) في `API_BASE_URL` داخل `assets/config.js`.
-3. في متغير `ALLOWED_ORIGINS` لخدمة HAX_RESELLER، أضف أصل GitHub Pages:
-   `https://nacer-22.github.io`
-4. أعد نشر الواجهة بعد حفظ الإعدادات.
+- Production branch: `main`
+- Framework preset: `None`
+- Root directory: `/`
+- Build command: `bash cloudflare-build.sh`
+- Build output directory: `dist`
 
-عند تقديم الواجهة والخادم من النطاق نفسه، اترك `API_BASE_URL` فارغاً.
+يقوم السكربت بإعداد مجلد `dist` ويضع داخله الصفحة وملفاتها وملفات `config/` و`assets/` وملفات Cloudflare `_worker.js` و`_headers`. لا ينسخ ملف `api-proxy.php`؛ فالـWorker يعالج المسار القديم نفسه من دون تشغيل PHP.
 
-## الأمان
-لا تضع كلمات مرور المدير أو رموز JWT أو مفاتيح سرية في هذا المستودع العام. بيانات دخول المدير تُضبط كمتغيرات بيئة داخل خدمة HAX_RESELLER.
+## الاتصال بالخادم
+
+- واجهة الموقع: Cloudflare Pages.
+- وسيط API: Cloudflare Pages Advanced Mode Worker الموجود في `_worker.js`.
+- خادم التحقق ولوحات المدير والموزعين: خدمة HAX_RESELLER الحالية على Railway.
+
+الـWorker يمرّر فقط المسارات العامة المسموح بها إلى:
+`https://haxreseller-production.up.railway.app`
+
+لا يحتاج المتصفح إلى الاتصال مباشرةً بنطاق Railway؛ جميع طلبات الموقع تمر عبر نفس نطاق Cloudflare.
+
+## ملفات مهمة
+
+- `index.html`: واجهة HAX_NON_ROOT.
+- `client.js`: منطق العميل والتحقق من المفاتيح.
+- `_worker.js`: وسيط Cloudflare والتحقق من المسارات المسموح بها.
+- `_headers`: ترويسات الأمان وسياسة المحتوى.
+- `cloudflare-build.sh`: تجهيز ملفات النشر.
+- `config/` و`assets/`: ملفات المشروع الإضافية.
+
+## ملاحظات
+
+- لا تضع كلمات مرور المدير أو JWT أو مفاتيح سرية في هذا المستودع العام.
+- Cloudflare Pages يستضيف الواجهة والوسيط فقط؛ لا ينقل خدمة Node.js الخلفية من Railway تلقائياً.
+- ملف `api-proxy.php` محفوظ في المصدر للتوافق مع الاستضافة القديمة، لكنه مستبعد من مجلد Cloudflare المنشور.
