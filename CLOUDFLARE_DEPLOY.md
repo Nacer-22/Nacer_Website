@@ -16,6 +16,17 @@
 
 5. اضغط **Save and Deploy**.
 
+## إعداد سرّ وسيط الحماية (ضروري)
+
+خدمة HAX_RESELLER على Railway تحتوي على متغير `HAX_SITE_PROXY_SECRET`. يجب إضافة المتغير نفسه إلى Cloudflare Pages:
+
+1. افتح Railway ثم خدمة `HAX_RESELLER` في بيئة `production`، ومن **Variables** انسخ قيمة `HAX_SITE_PROXY_SECRET` الحالية.
+2. افتح مشروع Pages ثم **Settings → Variables and Secrets**.
+3. أضف متغيراً باسم `HAX_SITE_PROXY_SECRET` والصق القيمة نفسها تماماً ضمن **Production**.
+4. أعد نشر Pages بعد حفظ المتغير.
+
+لا تغيّر قيمة Railway ولا تضع هذا السر في GitHub أو داخل `client.js`. لا يمكن للمتصفح قراءته؛ يستخدمه الـWorker فقط عند الاتصال بالخادم الخلفي.
+
 ## اختبار بعد النشر
 
 افتح رابط Pages الذي ينتهي بـ `.pages.dev` وتأكد من ظهور الصفحة. بعد ذلك افتح:
