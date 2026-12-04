@@ -1,4 +1,5 @@
 window.HAX_SITE_CONFIG = {
-  // API endpoint for the deployed HAX_RESELLER service.
-  API_BASE_URL: "https://haxreseller-production.up.railway.app"
+  // Use the same-origin Cloudflare Worker. It forwards only approved HAX API routes.
+  // This avoids browser CORS/CSP failures and does not require a client-side secret.
+  API_BASE_URL: ""
 };
