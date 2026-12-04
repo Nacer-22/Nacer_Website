@@ -666,6 +666,8 @@ body::after{
 #haxMaintenanceScreen h1{font-size:1.45rem;margin:0 0 12px;color:#ff7189}
 #haxMaintenanceScreen p{color:#b9c3d1;line-height:1.9;font-size:.94rem}
 #haxMaintenanceScreen .maintenance-caption{margin-top:22px;color:#ff7189;font-size:.72rem;font-weight:900;letter-spacing:2px}
+#vpnRetryButton{display:none;margin:22px auto 0;padding:13px 20px;border:1px solid rgba(255,105,122,.62);border-radius:11px;background:linear-gradient(115deg,#7e0b1b,#c20c25);color:#fff;font:800 .9rem 'Cairo',sans-serif;box-shadow:0 10px 25px rgba(150,5,25,.24);cursor:pointer}
+#vpnRetryButton:active{transform:scale(.98)}
 
 
 /* HAX device identity — subtle glass label matching the red/black account UI */
@@ -1239,6 +1241,7 @@ body::before {
     <div class="maintenance-symbol" aria-hidden="true">⚙</div>
     <h1>الموقع تحت الصيانة</h1>
     <p>نعمل حالياً على تحسين الخدمة. يرجى العودة بعد قليل، وشكراً لصبركم.</p>
+    <button id="vpnRetryButton" type="button">أوقفت VPN — إعادة المحاولة</button>
     <div class="maintenance-caption">HAX_NON_ROOT · CLIENT</div>
   </div>
 </div>
