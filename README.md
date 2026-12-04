@@ -25,6 +25,10 @@
 
 لا يحتاج المتصفح إلى الاتصال مباشرةً بنطاق Railway؛ جميع طلبات الموقع تمر عبر نفس نطاق Cloudflare.
 
+## سر Cloudflare
+
+أضف `HAX_SITE_PROXY_SECRET` في Cloudflare Pages كمتغير Production، باستخدام القيمة نفسها الموجودة في Variables لخدمة `HAX_RESELLER` على Railway. لا تغيّر قيمة Railway ولا تضعها في ملفات GitHub.
+
 ## ملفات مهمة
 
 - `index.html`: واجهة HAX_NON_ROOT.
