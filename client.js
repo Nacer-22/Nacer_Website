@@ -142,6 +142,7 @@ const translations = {
     errEmpty: "يرجى إدخال مفتاح الدخول",
     errFormat: "صيغة المفتاح غير صحيحة",
     errInvalid: "مفتاح غير صالح أو منتهي الصلاحية",
+    errCustomAccess: "Votre clé a expiré. Veuillez en acheter une nouvelle ⛔",
     errKeyLocked: "The key is locked on another device 📛",
     errDistributionBanned: "Stop, you fool, from trying to hack into a website and steal its data or distribute its contents 😂",
     errConn: "خطأ في الاتصال بالسيرفر",
@@ -187,6 +188,7 @@ const translations = {
     errEmpty: "Please enter access key",
     errFormat: "Invalid key format",
     errInvalid: "Invalid or expired key",
+    errCustomAccess: "Votre clé a expiré. Veuillez en acheter une nouvelle ⛔",
     errKeyLocked: "The key is locked on another device 📛",
     errDistributionBanned: "Stop, you fool, from trying to hack into a website and steal its data or distribute its contents 😂",
     errConn: "Server connection error",
@@ -216,6 +218,7 @@ window.addEventListener('DOMContentLoaded', async () => {
     const check = await haxApi('/api/check', { code: parsed.key });
     if (!check.valid) {
       if (check.reason === 'subscription_distribution_banned') throw new Error(translations[currentLang].errDistributionBanned);
+      if (check.reason === 'custom_access_message') throw new Error(check.message || translations[currentLang].errCustomAccess);
       throw new Error(check.reason || 'invalid_key');
     }
     const deviceDetails = await getDeviceDetails();
@@ -223,6 +226,7 @@ window.addEventListener('DOMContentLoaded', async () => {
     if (!verified.valid) {
       if (verified.reason === 'key_locked_another_device' || verified.reason === 'max_devices_reached') throw new Error(translations[currentLang].errKeyLocked);
       if (verified.reason === 'subscription_distribution_banned') throw new Error(translations[currentLang].errDistributionBanned);
+      if (verified.reason === 'custom_access_message') throw new Error(verified.message || translations[currentLang].errCustomAccess);
       throw new Error(verified.reason || 'invalid_key');
     }
     if (!verified.happ_url || !verified.happ_url.startsWith('happ://crypt5/')) throw new Error('تعذر تجهيز رابط Happ المشفّر');
@@ -233,7 +237,9 @@ window.addEventListener('DOMContentLoaded', async () => {
     openDashboard(parsed.key, expiry, created, verified.happ_url);
   } catch(e) {
     localStorage.removeItem(STORAGE_KEY);
-    if (e.message === translations[currentLang].errKeyLocked || e.message === translations[currentLang].errDistributionBanned) showError(e.message);
+    if (e.message === translations[currentLang].errKeyLocked ||
+        e.message === translations[currentLang].errDistributionBanned ||
+        e.message === translations[currentLang].errCustomAccess) showError(e.message);
   }
 });
 
@@ -315,6 +321,7 @@ async function login() {
       if (check.reason === 'code_expired') throw new Error('الكود منتهي الصلاحية');
       if (check.reason === 'code_disabled') throw new Error('تم إيقاف هذا الكود');
       if (check.reason === 'subscription_distribution_banned') throw new Error(translations[currentLang].errDistributionBanned);
+      if (check.reason === 'custom_access_message') throw new Error(check.message || translations[currentLang].errCustomAccess);
       throw new Error(translations[currentLang].errInvalid);
     }
     const deviceId = getDeviceId();
@@ -324,6 +331,7 @@ async function login() {
     if (!verified.valid) {
       if (verified.reason === 'key_locked_another_device' || verified.reason === 'max_devices_reached') throw new Error(translations[currentLang].errKeyLocked);
       if (verified.reason === 'subscription_distribution_banned') throw new Error(translations[currentLang].errDistributionBanned);
+      if (verified.reason === 'custom_access_message') throw new Error(verified.message || translations[currentLang].errCustomAccess);
       if (verified.reason === 'maintenance') throw new Error('الخدمة تحت الصيانة حالياً');
       if (verified.reason === 'happ_link_unavailable') throw new Error(verified.error || 'تعذر إنشاء رابط Happ المشفّر');
       throw new Error(translations[currentLang].errInvalid);
@@ -548,7 +556,9 @@ async function launchVpnHub() {
       if (!check.valid) {
         const message = check.reason === 'subscription_distribution_banned'
           ? translations[currentLang].errDistributionBanned
-          : (check.reason === 'code_expired' ? 'الكود منتهي الصلاحية' : translations[currentLang].errInvalid);
+          : (check.reason === 'custom_access_message'
+            ? (check.message || translations[currentLang].errCustomAccess)
+            : (check.reason === 'code_expired' ? 'الكود منتهي الصلاحية' : translations[currentLang].errInvalid));
         logout();
         showError(message);
         return;
