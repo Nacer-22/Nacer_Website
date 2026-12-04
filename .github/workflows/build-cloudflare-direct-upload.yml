@@ -30,26 +30,27 @@ jobs:
 
       - name: Create Pages Direct Upload archive
         run: |
-          cat > README_UPLOAD.txt <<'EOF'
+          mkdir -p stage dist
+          cp index.html client.js _worker.js _headers stage/
+          cp -R assets config stage/
+          cat > stage/README_UPLOAD.txt <<'EOF'
           HAX_NON_ROOT - Cloudflare Pages Direct Upload
 
-          This ZIP is for Cloudflare Pages Direct Upload (Drag and drop).
-          Extracting it is not required when the Cloudflare upload screen accepts ZIP files.
-
-          Important:
-          - The archive root contains index.html and _worker.js.
-          - _worker.js proxies the legacy /api-proxy.php client endpoint and dashboard /api routes.
-          - Do not upload this ZIP to the source editor of a plain Worker.
-          - In Cloudflare open Workers & Pages > Create application > Pages > Drag and drop your files.
-          - Upload this ZIP and deploy.
-          - No environment variable or secret is required.
+          Upload this ZIP in Cloudflare Pages using Drag and drop.
+          The archive root contains index.html and _worker.js.
+          Do not upload this ZIP to the code editor of a plain Worker.
+          In Cloudflare open Workers & Pages > Create application > Pages > Drag and drop your files.
+          Upload this ZIP and deploy. No environment variables or secrets are required.
 
           After deployment, open /__hax/diagnostics on the Pages URL.
           A healthy response should show ok=true and upstreamStatus=200.
           EOF
-          mkdir -p dist
-          zip -q -r dist/HAX_NON_ROOT_Cloudflare_Pages_FULL.zip \
-            index.html client.js _worker.js _headers assets config README_UPLOAD.txt
+          (cd stage && zip -q -r ../dist/HAX_NON_ROOT_Cloudflare_Pages_FULL.zip .)
+
+      - name: Inspect archive layout
+        run: |
+          unzip -l dist/HAX_NON_ROOT_Cloudflare_Pages_FULL.zip
+          unzip -p dist/HAX_NON_ROOT_Cloudflare_Pages_FULL.zip _worker.js | node --check
 
       - name: Upload artifact
         uses: actions/upload-artifact@v4
