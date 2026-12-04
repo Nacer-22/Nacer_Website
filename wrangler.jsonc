@@ -1,0 +1,16 @@
+{
+  "$schema": "https://developers.cloudflare.com/workers/wrangler/config-schema.json",
+  "name": "hax",
+  "main": "./_worker.js",
+  "compatibility_date": "2026-12-04",
+  "assets": {
+    "directory": "./",
+    "binding": "ASSETS",
+    "run_worker_first": [
+      "/api/*",
+      "/api-proxy.php",
+      "/health",
+      "/__hax/*"
+    ]
+  }
+}
