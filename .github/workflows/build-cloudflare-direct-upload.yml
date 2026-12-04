@@ -50,7 +50,8 @@ jobs:
       - name: Inspect archive layout
         run: |
           unzip -l dist/HAX_NON_ROOT_Cloudflare_Pages_FULL.zip
-          unzip -p dist/HAX_NON_ROOT_Cloudflare_Pages_FULL.zip _worker.js | node --check
+          unzip -p dist/HAX_NON_ROOT_Cloudflare_Pages_FULL.zip _worker.js > stage-worker-check.js
+          node --check stage-worker-check.js
 
       - name: Upload artifact
         uses: actions/upload-artifact@v4
