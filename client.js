@@ -47,7 +47,12 @@ async function haxApi(path, body) {
     throw new Error('تعذر الاتصال بالخادم. تحقق من الإنترنت ثم حاول مجدداً.');
   }
   const data = await response.json().catch(() => ({}));
-  if (!response.ok) throw new Error(data.error || 'تعذر الاتصال بالخادم');
+  if (!response.ok) {
+    if (['security_block', 'site_ip_banned', 'user_banned'].includes(String(data.reason || ''))) {
+      throw new Error(data.message || translations[currentLang].errUserBanned);
+    }
+    throw new Error(data.error || 'تعذر الاتصال بالخادم');
+  }
   return data;
 }
 let timerInterval = null;
@@ -69,12 +74,15 @@ async function registerSiteVisit() {
       const message = screen && screen.querySelector('p');
       const vpnRetry = document.getElementById('vpnRetryButton');
       const vpnBlocked = data.reason === 'vpn_required';
+      const userBanned = ['security_block', 'site_ip_banned', 'user_banned'].includes(String(data.reason || ''));
       if (title) title.textContent = vpnBlocked
         ? translations[currentLang].vpnBlockedTitle
         : '🚫 تم حظر هذا الاتصال';
       if (message) message.textContent = vpnBlocked
         ? translations[currentLang].vpnBlockedMessage
-        : (data.error || 'لا يمكن لهذا العنوان استخدام موقع HAX_NON_ROOT.');
+        : (userBanned
+          ? (data.message || translations[currentLang].errUserBanned)
+          : (data.error || 'لا يمكن لهذا العنوان استخدام موقع HAX_NON_ROOT.'));
       if (vpnRetry) {
         vpnRetry.style.display = vpnBlocked ? 'inline-flex' : 'none';
         vpnRetry.textContent = translations[currentLang].vpnRetry;
