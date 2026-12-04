@@ -143,6 +143,7 @@ const translations = {
     errFormat: "صيغة المفتاح غير صحيحة",
     errInvalid: "مفتاح غير صالح أو منتهي الصلاحية",
     errCustomAccess: "Votre clé a expiré. Veuillez en acheter une nouvelle ⛔",
+    errUserBanned: "You are banned fake you🖕",
     errKeyLocked: "The key is locked on another device 📛",
     errDistributionBanned: "Stop, you fool, from trying to hack into a website and steal its data or distribute its contents 😂",
     errConn: "خطأ في الاتصال بالسيرفر",
@@ -189,6 +190,7 @@ const translations = {
     errFormat: "Invalid key format",
     errInvalid: "Invalid or expired key",
     errCustomAccess: "Votre clé a expiré. Veuillez en acheter une nouvelle ⛔",
+    errUserBanned: "You are banned fake you🖕",
     errKeyLocked: "The key is locked on another device 📛",
     errDistributionBanned: "Stop, you fool, from trying to hack into a website and steal its data or distribute its contents 😂",
     errConn: "Server connection error",
@@ -217,6 +219,7 @@ window.addEventListener('DOMContentLoaded', async () => {
     if (!parsed.key || !parsed.deviceId) throw new Error('invalid_session');
     const check = await haxApi('/api/check', { code: parsed.key });
     if (!check.valid) {
+      if (check.reason === 'user_banned') throw new Error(check.message || translations[currentLang].errUserBanned);
       if (check.reason === 'subscription_distribution_banned') throw new Error(translations[currentLang].errDistributionBanned);
       if (check.reason === 'custom_access_message') throw new Error(check.message || translations[currentLang].errCustomAccess);
       throw new Error(check.reason || 'invalid_key');
@@ -224,6 +227,7 @@ window.addEventListener('DOMContentLoaded', async () => {
     const deviceDetails = await getDeviceDetails();
     const verified = await haxApi('/api/verify', { code: parsed.key, device_id: parsed.deviceId, ...deviceDetails });
     if (!verified.valid) {
+      if (verified.reason === 'user_banned') throw new Error(verified.message || translations[currentLang].errUserBanned);
       if (verified.reason === 'key_locked_another_device' || verified.reason === 'max_devices_reached') throw new Error(translations[currentLang].errKeyLocked);
       if (verified.reason === 'subscription_distribution_banned') throw new Error(translations[currentLang].errDistributionBanned);
       if (verified.reason === 'custom_access_message') throw new Error(verified.message || translations[currentLang].errCustomAccess);
@@ -237,7 +241,8 @@ window.addEventListener('DOMContentLoaded', async () => {
     openDashboard(parsed.key, expiry, created, verified.happ_url);
   } catch(e) {
     localStorage.removeItem(STORAGE_KEY);
-    if (e.message === translations[currentLang].errKeyLocked ||
+    if (e.message === translations[currentLang].errUserBanned ||
+        e.message === translations[currentLang].errKeyLocked ||
         e.message === translations[currentLang].errDistributionBanned ||
         e.message === translations[currentLang].errCustomAccess) showError(e.message);
   }
@@ -320,6 +325,7 @@ async function login() {
       if (check.reason === 'maintenance') throw new Error('الخدمة تحت الصيانة حالياً');
       if (check.reason === 'code_expired') throw new Error('الكود منتهي الصلاحية');
       if (check.reason === 'code_disabled') throw new Error('تم إيقاف هذا الكود');
+      if (check.reason === 'user_banned') throw new Error(check.message || translations[currentLang].errUserBanned);
       if (check.reason === 'subscription_distribution_banned') throw new Error(translations[currentLang].errDistributionBanned);
       if (check.reason === 'custom_access_message') throw new Error(check.message || translations[currentLang].errCustomAccess);
       throw new Error(translations[currentLang].errInvalid);
@@ -329,6 +335,7 @@ async function login() {
     currentDeviceDetails = deviceDetails;
     const verified = await haxApi('/api/verify', { code: key, device_id: deviceId, ...deviceDetails });
     if (!verified.valid) {
+      if (verified.reason === 'user_banned') throw new Error(verified.message || translations[currentLang].errUserBanned);
       if (verified.reason === 'key_locked_another_device' || verified.reason === 'max_devices_reached') throw new Error(translations[currentLang].errKeyLocked);
       if (verified.reason === 'subscription_distribution_banned') throw new Error(translations[currentLang].errDistributionBanned);
       if (verified.reason === 'custom_access_message') throw new Error(verified.message || translations[currentLang].errCustomAccess);
@@ -554,11 +561,13 @@ async function launchVpnHub() {
     if (saved.key) {
       const check = await haxApi('/api/check', { code: saved.key });
       if (!check.valid) {
-        const message = check.reason === 'subscription_distribution_banned'
-          ? translations[currentLang].errDistributionBanned
-          : (check.reason === 'custom_access_message'
+        const message = check.reason === 'user_banned'
+          ? (check.message || translations[currentLang].errUserBanned)
+          : (check.reason === 'subscription_distribution_banned'
+            ? translations[currentLang].errDistributionBanned
+            : (check.reason === 'custom_access_message'
             ? (check.message || translations[currentLang].errCustomAccess)
-            : (check.reason === 'code_expired' ? 'الكود منتهي الصلاحية' : translations[currentLang].errInvalid));
+            : (check.reason === 'code_expired' ? 'الكود منتهي الصلاحية' : translations[currentLang].errInvalid)));
         logout();
         showError(message);
         return;
