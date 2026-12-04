@@ -23,7 +23,7 @@ function json(data, status = 200) {
 
 function getVisitorId(request) {
   const cookie = request.headers.get("Cookie") || "";
-  const match = cookie.match(/(?:^|;\\s*)hax_site_visitor=([A-Za-z0-9_-]{16,128})(?:;|$)/);
+  const match = cookie.match(/(?:^|;)\s*hax_site_visitor=([A-Za-z0-9_-]{16,128})(?:;|$)/);
   if (match) return { id: match[1], isNew: false };
   const bytes = new Uint8Array(24);
   crypto.getRandomValues(bytes);
