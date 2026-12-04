@@ -67,8 +67,19 @@ async function registerSiteVisit() {
       const app = document.querySelector('.app-container');
       const title = screen && screen.querySelector('h1');
       const message = screen && screen.querySelector('p');
-      if (title) title.textContent = '🚫 تم حظر هذا الاتصال';
-      if (message) message.textContent = data.error || 'لا يمكن لهذا العنوان استخدام موقع HAX_NON_ROOT.';
+      const vpnRetry = document.getElementById('vpnRetryButton');
+      const vpnBlocked = data.reason === 'vpn_required';
+      if (title) title.textContent = vpnBlocked
+        ? translations[currentLang].vpnBlockedTitle
+        : '🚫 تم حظر هذا الاتصال';
+      if (message) message.textContent = vpnBlocked
+        ? translations[currentLang].vpnBlockedMessage
+        : (data.error || 'لا يمكن لهذا العنوان استخدام موقع HAX_NON_ROOT.');
+      if (vpnRetry) {
+        vpnRetry.style.display = vpnBlocked ? 'inline-flex' : 'none';
+        vpnRetry.textContent = translations[currentLang].vpnRetry;
+        vpnRetry.onclick = () => window.location.reload();
+      }
       if (screen) screen.style.display = 'flex';
       if (app) app.style.display = 'none';
       return false;
@@ -137,7 +148,10 @@ const translations = {
     checking: "⏳ جاري التحقق...",
     pasted: "✔ تم اللصق",
     copied: "✔ تم نسخ المفتاح",
-    launching: "🚀 جاري فتح تطبيق Happ..."
+    launching: "🚀 جاري فتح تطبيق Happ...",
+    vpnBlockedTitle: "🚫 أوقف VPN للمتابعة",
+    vpnBlockedMessage: "اكتشف نظام الحماية اتصالاً عبر VPN أو Proxy أو Tor. أوقفه ثم أعد المحاولة. إذا كان عنوان IP الأصلي محظوراً مسبقاً فسيظل الحظر سارياً بعد إيقاف VPN.",
+    vpnRetry: "أوقفت VPN — إعادة المحاولة"
   },
   en: {
     subTitle: "Your Secure Connection Key",
@@ -179,7 +193,10 @@ const translations = {
     checking: "⏳ Checking...",
     pasted: "✔ Pasted",
     copied: "✔ Key Copied",
-    launching: "🚀 Launching Happ..."
+    launching: "🚀 Launching Happ...",
+    vpnBlockedTitle: "🚫 Disable VPN to continue",
+    vpnBlockedMessage: "A VPN, proxy, or Tor connection was detected. Turn it off and try again. If your original IP was already banned, that ban will remain active after VPN is disabled.",
+    vpnRetry: "VPN disabled — retry"
   }
 };
 
