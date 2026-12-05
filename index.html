@@ -1353,6 +1353,15 @@ body::before {
 
         <div class="section-title-group" data-i18n="accountSection">الحساب</div>
 
+
+        <div class="menu-card-item push-reminder-card">
+          <div class="menu-item-info">
+            <div class="title" data-i18n="pushReminderTitle">تنبيهات انتهاء المفتاح</div>
+            <div class="sub" id="pushReminderDescription" data-i18n="pushReminderSub">تنبيه أحمر عند بقاء ساعة ويتكرر كل 15 دقيقة</div>
+          </div>
+          <button type="button" class="paste-btn" id="pushReminderButton" data-hax-action="enable-expiry-push" data-i18n="pushReminderEnable">تفعيل</button>
+        </div>
+
         <div class="menu-card-item" data-hax-action="copy-key">
           <div class="menu-item-info">
             <div class="title" data-i18n="copyKeyTitle">نسخ مفتاح الدخول</div>
@@ -1411,6 +1420,6 @@ body::before {
 
 <div id="toast" class="toast"></div>
 
-<script src="client.js?v=20261204-custom-expiry-message-1" defer></script>
+<script src="client.js?v=20261205-push-reminders-1" defer></script>
 </body>
 </html>
