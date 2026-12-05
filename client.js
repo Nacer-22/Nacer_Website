@@ -143,6 +143,14 @@ const translations = {
     accountSection: "الحساب",
     copyKeyTitle: "نسخ مفتاح الدخول",
     copyKeySub: "اضغط لنسخ مفتاحك",
+    pushReminderTitle: "تنبيهات انتهاء المفتاح",
+    pushReminderSub: "تنبيه أحمر عند بقاء ساعة ويتكرر كل 15 دقيقة",
+    pushReminderEnable: "تفعيل",
+    pushReminderOn: "مفعّلة ✓",
+    pushReminderEnabled: "تم تفعيل تنبيهات HAX بنجاح.",
+    pushReminderDenied: "إشعارات الموقع محظورة. اسمح بها من إعدادات المتصفح ثم أعد المحاولة.",
+    pushReminderUnsupported: "هذا المتصفح لا يدعم إشعارات Push.",
+
     logoutTitle: "خروج",
     logoutSub: "مسح الجلسة المحفوظة",
     homeTab: "الرئيسية",
@@ -190,6 +198,14 @@ const translations = {
     accountSection: "Account",
     copyKeyTitle: "Copy Access Key",
     copyKeySub: "Click to copy your key",
+    pushReminderTitle: "Key expiry alerts",
+    pushReminderSub: "Red alert at one hour remaining, repeated every 15 minutes",
+    pushReminderEnable: "Enable",
+    pushReminderOn: "Enabled ✓",
+    pushReminderEnabled: "HAX reminders are now enabled.",
+    pushReminderDenied: "Site notifications are blocked. Allow them in browser settings, then try again.",
+    pushReminderUnsupported: "This browser does not support push notifications.",
+
     logoutTitle: "Logout",
     logoutSub: "Clear saved session",
     homeTab: "Home",
@@ -456,8 +472,85 @@ function openDashboard(key, expiry, created, happUrl) {
   document.getElementById('dashView').classList.add('active');
 
   startCountdown(expiry, created);
+  refreshPushReminderStatus();
 }
 
+
+
+function setPushReminderButton(text, disabled) {
+  const button = document.getElementById('pushReminderButton');
+  if (!button) return;
+  button.textContent = text;
+  button.disabled = Boolean(disabled);
+}
+
+async function refreshPushReminderStatus() {
+  try {
+    if (!('serviceWorker' in navigator) || !('PushManager' in window)) return;
+    const registration = await navigator.serviceWorker.getRegistration('/');
+    if (!registration) return;
+    const subscription = await registration.pushManager.getSubscription();
+    if (subscription) setPushReminderButton(translations[currentLang].pushReminderOn, false);
+  } catch (_) {}
+}
+
+function base64UrlToBytes(value) {
+  const padded = value + '='.repeat((4 - value.length % 4) % 4);
+  const normalized = padded.replace(/-/g, '+').replace(/_/g, '/');
+  const raw = atob(normalized);
+  const output = new Uint8Array(raw.length);
+  for (let i = 0; i < raw.length; i++) output[i] = raw.charCodeAt(i);
+  return output;
+}
+
+async function enableExpiryPushNotifications() {
+  const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}');
+  if (!saved.key || !saved.deviceId) {
+    showError(translations[currentLang].errInvalid);
+    return;
+  }
+  if (!('serviceWorker' in navigator) || !('PushManager' in window) || !('Notification' in window)) {
+    showError(translations[currentLang].pushReminderUnsupported);
+    return;
+  }
+  if (Notification.permission === 'denied') {
+    showError(translations[currentLang].pushReminderDenied);
+    return;
+  }
+
+  const button = document.getElementById('pushReminderButton');
+  if (button) {
+    button.disabled = true;
+    button.textContent = currentLang === 'ar' ? 'جاري التفعيل…' : 'Enabling…';
+  }
+  try {
+    let permission = Notification.permission;
+    if (permission === 'default') permission = await Notification.requestPermission();
+    if (permission !== 'granted') throw new Error(translations[currentLang].pushReminderDenied);
+
+    const registration = await navigator.serviceWorker.register('/sw.js', { scope: '/' });
+    await navigator.serviceWorker.ready;
+    const keyResult = await haxApi('/api/push/vapid-public-key', {});
+    if (!keyResult.publicKey) throw new Error('تعذر الحصول على مفتاح الإشعارات من الخادم.');
+    let subscription = await registration.pushManager.getSubscription();
+    if (!subscription) {
+      subscription = await registration.pushManager.subscribe({
+        userVisibleOnly: true,
+        applicationServerKey: base64UrlToBytes(keyResult.publicKey)
+      });
+    }
+    await haxApi('/api/push/subscribe', {
+      code: saved.key,
+      device_id: saved.deviceId,
+      subscription: subscription.toJSON()
+    });
+    setPushReminderButton(translations[currentLang].pushReminderOn, false);
+    showToast(translations[currentLang].pushReminderEnabled);
+  } catch (error) {
+    setPushReminderButton(translations[currentLang].pushReminderEnable, false);
+    showError(error.message || 'تعذر تفعيل إشعارات HAX.');
+  }
+}
 
 function updateDurationMeter(ratio) {
   const container = document.getElementById('timeProgressTicks');
@@ -610,6 +703,7 @@ document.addEventListener('click', event => {
     case 'logout': logout(); break;
     case 'toggle-display-key': toggleDisplayKeyMask(); break;
     case 'copy-key': copyKey(); break;
+    case 'enable-expiry-push': enableExpiryPushNotifications(); break;
     case 'launch-vpn': launchVpnHub(); break;
   }
 });
