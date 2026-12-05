@@ -7,7 +7,7 @@ const ALLOWED = {
     "/api/public/site/visit",
     "/api/public/site/access-check"
   ]),
-  POST: new Set(["/api/check", "/api/verify"])
+  POST: new Set(["/api/check", "/api/verify", "/api/push/vapid-public-key", "/api/push/subscribe", "/api/push/unsubscribe"])
 };
 
 function json(data, status = 200) {
