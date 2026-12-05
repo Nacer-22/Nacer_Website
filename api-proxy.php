@@ -41,7 +41,7 @@ $method = strtoupper((string)($_SERVER['REQUEST_METHOD'] ?? 'GET'));
 
 $allowed = [
     'GET' => ['/health', '/api/public/maintenance', '/api/public/site/visit', '/api/public/site/access-check'],
-    'POST' => ['/api/check', '/api/verify'],
+    'POST' => ['/api/check', '/api/verify', '/api/push/vapid-public-key', '/api/push/subscribe', '/api/push/unsubscribe'],
 ];
 
 if (!isset($allowed[$method]) || !in_array($path, $allowed[$method], true)) {
