@@ -50,18 +50,30 @@ function getHaxVisitorId() {
 }
 
 async function fetchHaxEndpoint(path, options = {}, timeoutMs = 15000) {
-  const primary = await fetchWithTimeout(apiUrl(path), options, timeoutMs);
-  if (primary.status !== 405) return primary;
+  let primaryResponse = null;
+  let primaryError = null;
+
+  try {
+    primaryResponse = await fetchWithTimeout(apiUrl(path), options, timeoutMs);
+    // Keep normal proxy responses (including validation errors) on the
+    // existing path. Retry directly only for proxy/routing/server failures.
+    if (![405, 502, 503, 504].includes(primaryResponse.status)) return primaryResponse;
+  } catch (error) {
+    // A browser-level network/CORS failure rejects fetch without an HTTP status.
+    primaryError = error;
+  }
 
   const headers = new Headers(options.headers || {});
   headers.set('X-Hax-Visitor-ID', getHaxVisitorId());
   headers.set('Accept', 'application/json');
   const fallbackOptions = { ...options, headers, cache: 'no-store' };
+
   try {
     return await fetchWithTimeout(HAX_DIRECT_API_BASE + path, fallbackOptions, timeoutMs);
-  } catch (error) {
-    const message = error && error.message ? String(error.message) : 'Direct API request failed';
-    throw new Error('تعذر الوصول إلى مسار الخادم الاحتياطي: ' + message);
+  } catch (fallbackError) {
+    const first = primaryError && primaryError.message ? String(primaryError.message) : '';
+    const second = fallbackError && fallbackError.message ? String(fallbackError.message) : 'Direct API request failed';
+    throw new Error('تعذر الوصول إلى الخادم عبر المسارين. Cloudflare: ' + (first || (primaryResponse ? 'HTTP ' + primaryResponse.status : 'غير متاح')) + '؛ Railway: ' + second);
   }
 }
 
