@@ -1,4 +1,4 @@
-name: Build Cloudflare Pages upload ZIP
+name: Build Cloudflare Pages upload artifact
 
 on:
   push:
@@ -24,11 +24,18 @@ jobs:
       - uses: actions/checkout@v4
       - name: Build Cloudflare Pages output
         run: bash cloudflare-build.sh
-      - name: Create upload ZIP
-        run: cd dist && zip -r ../HAX_NON_ROOT_Cloudflare_Pages.zip .
-      - uses: actions/upload-artifact@v4
+      - name: Verify Advanced Mode Worker is at output root
+        run: |
+          test -s dist/index.html
+          test -s dist/client.js
+          test -s dist/_worker.js
+          test -s dist/_headers
+          test ! -e dist/api-proxy.php
+          ls -la dist
+      - name: Upload the deployable Pages directory
+        uses: actions/upload-artifact@v4
         with:
-          name: HAX_NON_ROOT_Cloudflare_Pages
-          path: HAX_NON_ROOT_Cloudflare_Pages.zip
+          name: HAX_NON_ROOT_CLOUDFLARE_PAGES_READY
+          path: dist/
           if-no-files-found: error
-          retention-days: 7
+          retention-days: 30
