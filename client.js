@@ -32,28 +32,49 @@ async function fetchWithTimeout(url, options = {}, timeoutMs = 15000) {
 }
 
 async function haxApi(path, body) {
-  let response;
-  try {
-    response = await fetchWithTimeout(apiUrl(path), {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(body),
-      cache: 'no-store'
-    }, 18000);
-  } catch (error) {
-    if (error && (error.name === 'AbortError' || error.message === 'request_timeout')) {
-      throw new Error('انتهت مهلة الاتصال بالخادم. تحقق من الإنترنت ثم حاول مجدداً.');
+  for (let attempt = 0; attempt < 2; attempt++) {
+    let response;
+    try {
+      response = await fetchWithTimeout(apiUrl(path), {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+        body: JSON.stringify(body),
+        cache: 'no-store'
+      }, 26000);
+    } catch (error) {
+      if (attempt === 0) {
+        await new Promise(resolve => setTimeout(resolve, 700));
+        continue;
+      }
+      if (error && (error.name === 'AbortError' || error.message === 'request_timeout')) {
+        throw new Error('استغرق الخادم وقتاً أطول من المعتاد. أعد المحاولة بعد لحظة.');
+      }
+      throw new Error('تعذر الاتصال بالخادم. تحقق من الإنترنت ثم حاول مجدداً.');
     }
-    throw new Error('تعذر الاتصال بالخادم. تحقق من الإنترنت ثم حاول مجدداً.');
-  }
-  const data = await response.json().catch(() => ({}));
-  if (!response.ok) {
-    if (['security_block', 'site_ip_banned', 'user_banned'].includes(String(data.reason || ''))) {
-      throw new Error(data.message || translations[currentLang].errUserBanned);
+
+    const raw = await response.text().catch(() => '');
+    let data = {};
+    try { data = raw ? JSON.parse(raw) : {}; } catch (_) {}
+
+    if ([502, 503, 504].includes(response.status) && attempt === 0) {
+      await new Promise(resolve => setTimeout(resolve, 900));
+      continue;
     }
-    throw new Error(data.error || 'تعذر الاتصال بالخادم');
+    if (response.status === 429) {
+      throw new Error(data.error || 'طلبات كثيرة من هذه الشبكة. انتظر قليلاً ثم أعد المحاولة.');
+    }
+    if (!response.ok) {
+      if (['security_block', 'site_ip_banned', 'user_banned'].includes(String(data.reason || ''))) {
+        throw new Error(data.message || translations[currentLang].errUserBanned);
+      }
+      throw new Error(data.error || ('تعذر إكمال الطلب (HTTP ' + response.status + '). أعد المحاولة.'));
+    }
+    if (!raw || !data || typeof data !== 'object') {
+      throw new Error('وصل رد غير صالح من الخادم. حدّث الصفحة ثم أعد المحاولة.');
+    }
+    return data;
   }
-  return data;
+  throw new Error('تعذر الاتصال بالخادم. حاول مرة أخرى.');
 }
 let timerInterval = null;
 let currentLang = localStorage.getItem('hax_non_root_lang') || 'ar';
@@ -232,7 +253,7 @@ window.addEventListener('DOMContentLoaded', async () => {
   const siteAccessAllowed = await registerSiteVisit();
   if (!siteAccessAllowed || haxSiteAccessBlocked) return;
   await refreshClientMaintenance();
-  setInterval(refreshClientMaintenance, 12000);
+  setInterval(refreshClientMaintenance, 60000);
   applyLanguage(currentLang);
   currentDeviceDetails = await getDeviceDetails();
   if (haxClientMaintenance) return;
