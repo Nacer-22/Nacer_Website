@@ -129,6 +129,14 @@ let haxClientMaintenance = false;
 let loginInProgress = false;
 let haxSiteAccessBlocked = false;
 
+function setClientMaintenanceScreen(active) {
+  haxClientMaintenance = !!active;
+  const screen = document.getElementById('haxMaintenanceScreen');
+  const app = document.querySelector('.app-container');
+  if (screen) screen.style.display = haxClientMaintenance ? 'flex' : 'none';
+  if (app) app.style.display = haxClientMaintenance ? 'none' : '';
+}
+
 async function registerSiteVisit() {
   try {
     const response = await fetchHaxEndpoint('/api/public/site/visit', { cache: 'no-store' }, 8000);
@@ -171,11 +179,7 @@ async function refreshClientMaintenance() {
     const response = await fetchHaxEndpoint('/api/public/maintenance', { cache: 'no-store' }, 7000);
     if (!response.ok) return;
     const data = await response.json();
-    haxClientMaintenance = !!(data.maintenance && data.maintenance.client);
-    const screen = document.getElementById('haxMaintenanceScreen');
-    const app = document.querySelector('.app-container');
-    if (screen) screen.style.display = haxClientMaintenance ? 'flex' : 'none';
-    if (app) app.style.display = haxClientMaintenance ? 'none' : '';
+    setClientMaintenanceScreen(!!(data.maintenance && data.maintenance.client));
   } catch (_) {
     // Fail open if the status endpoint is temporarily unreachable.
   }
@@ -413,7 +417,7 @@ async function login() {
   try {
     const check = await haxApi('/api/check', { code: key });
     if (!check.valid) {
-      if (check.reason === 'maintenance') throw new Error('الخدمة تحت الصيانة حالياً');
+      if (check.reason === 'maintenance') { setClientMaintenanceScreen(true); return; }
       if (check.reason === 'code_expired') throw new Error('الكود منتهي الصلاحية');
       if (check.reason === 'code_disabled') throw new Error('تم إيقاف هذا الكود');
       if (check.reason === 'user_banned') throw new Error(check.message || translations[currentLang].errUserBanned);
@@ -430,7 +434,7 @@ async function login() {
       if (verified.reason === 'key_locked_another_device' || verified.reason === 'max_devices_reached') throw new Error(translations[currentLang].errKeyLocked);
       if (verified.reason === 'subscription_distribution_banned') throw new Error(translations[currentLang].errDistributionBanned);
       if (verified.reason === 'custom_access_message') throw new Error(verified.message || translations[currentLang].errCustomAccess);
-      if (verified.reason === 'maintenance') throw new Error('الخدمة تحت الصيانة حالياً');
+      if (verified.reason === 'maintenance') { setClientMaintenanceScreen(true); return; }
       if (verified.reason === 'happ_link_unavailable') throw new Error(verified.error || 'تعذر إنشاء رابط Happ المشفّر');
       throw new Error(translations[currentLang].errInvalid);
     }
