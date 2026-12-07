@@ -30,6 +30,8 @@ jobs:
           test -s dist/client.js
           test -s dist/_worker.js
           test -s dist/_headers
+          test -s dist/sw.js
+          test -s dist/hax-push.svg
           test ! -e dist/api-proxy.php
           ls -la dist
       - name: Upload the deployable Pages directory
