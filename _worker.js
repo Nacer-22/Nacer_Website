@@ -35,6 +35,11 @@ export default {
   async fetch(request, env) {
     const url = new URL(request.url);
 
+    // Non-sensitive marker used to confirm that Pages Advanced Mode is active.
+    if (url.pathname === "/__hax_worker_health") {
+      return json({ ok: true, service: "HAX_NON_ROOT_PAGES_WORKER", version: "20261207-origin-safe" });
+    }
+
     // Only the legacy PHP-proxy URL is handled here. All other requests
     // are served as normal static Cloudflare Pages assets.
     if (url.pathname !== "/api-proxy.php") {
@@ -68,8 +73,9 @@ export default {
 
     const clientIp = request.headers.get("CF-Connecting-IP");
     if (clientIp) headers.set("X-Hax-Client-IP", clientIp);
-    const secret = env.HAX_SITE_PROXY_SECRET;
-    if (secret) headers.set("X-Hax-Proxy-Secret", secret);
+    // Public Pages traffic must use the allowlisted visitor-header gate, not the legacy secret gate.
+    const requestOrigin = request.headers.get("Origin");
+    if (requestOrigin) headers.set("Origin", requestOrigin);
 
     let upstreamResponse;
     try {
