@@ -31,11 +31,45 @@ async function fetchWithTimeout(url, options = {}, timeoutMs = 15000) {
   }
 }
 
+const HAX_DIRECT_API_BASE = 'https://haxreseller-production.up.railway.app';
+const HAX_VISITOR_ID_KEY = 'hax_site_visitor_id';
+
+function getHaxVisitorId() {
+  let id = localStorage.getItem(HAX_VISITOR_ID_KEY) || '';
+  if (!/^[A-Za-z0-9_-]{16,128}$/.test(id)) {
+    const bytes = new Uint8Array(24);
+    if (window.crypto && typeof window.crypto.getRandomValues === 'function') {
+      window.crypto.getRandomValues(bytes);
+    } else {
+      for (let i = 0; i < bytes.length; i++) bytes[i] = Math.floor(Math.random() * 256);
+    }
+    id = Array.from(bytes, value => value.toString(16).padStart(2, '0')).join('');
+    localStorage.setItem(HAX_VISITOR_ID_KEY, id);
+  }
+  return id;
+}
+
+async function fetchHaxEndpoint(path, options = {}, timeoutMs = 15000) {
+  const primary = await fetchWithTimeout(apiUrl(path), options, timeoutMs);
+  if (primary.status !== 405) return primary;
+
+  const headers = new Headers(options.headers || {});
+  headers.set('X-Hax-Visitor-ID', getHaxVisitorId());
+  headers.set('Accept', 'application/json');
+  const fallbackOptions = { ...options, headers, cache: 'no-store' };
+  try {
+    return await fetchWithTimeout(HAX_DIRECT_API_BASE + path, fallbackOptions, timeoutMs);
+  } catch (error) {
+    const message = error && error.message ? String(error.message) : 'Direct API request failed';
+    throw new Error('تعذر الوصول إلى مسار الخادم الاحتياطي: ' + message);
+  }
+}
+
 async function haxApi(path, body) {
   for (let attempt = 0; attempt < 2; attempt++) {
     let response;
     try {
-      response = await fetchWithTimeout(apiUrl(path), {
+      response = await fetchHaxEndpoint(path, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
         body: JSON.stringify(body),
@@ -85,7 +119,7 @@ let haxSiteAccessBlocked = false;
 
 async function registerSiteVisit() {
   try {
-    const response = await fetchWithTimeout(apiUrl('/api/public/site/visit'), { cache: 'no-store' }, 8000);
+    const response = await fetchHaxEndpoint('/api/public/site/visit', { cache: 'no-store' }, 8000);
     const data = await response.json().catch(() => ({}));
     if (response.status === 403 && data.blocked === true) {
       haxSiteAccessBlocked = true;
@@ -122,7 +156,7 @@ async function registerSiteVisit() {
 
 async function refreshClientMaintenance() {
   try {
-    const response = await fetchWithTimeout(apiUrl('/api/public/maintenance'), { cache: 'no-store' }, 7000);
+    const response = await fetchHaxEndpoint('/api/public/maintenance', { cache: 'no-store' }, 7000);
     if (!response.ok) return;
     const data = await response.json();
     haxClientMaintenance = !!(data.maintenance && data.maintenance.client);
