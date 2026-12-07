@@ -14,11 +14,27 @@ jobs:
     steps:
       - name: Checkout website source
         uses: actions/checkout@v4
-      - name: Create complete ZIP
+
+      - name: Build Cloudflare Pages output (includes Advanced Mode Worker)
         run: |
+          bash cloudflare-build.sh
           mkdir -p release
-          zip -qr release/Nacer_Website_FULL.zip . -x ".git/*" "release/*"
-      - name: Upload ZIP artifact
+          cd dist
+          zip -qr ../release/HAX_NON_ROOT_CLOUDFLARE_PAGES.zip .
+
+      - name: Upload Cloudflare Pages artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: HAX_NON_ROOT_CLOUDFLARE_PAGES
+          path: release/HAX_NON_ROOT_CLOUDFLARE_PAGES.zip
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Create complete source ZIP
+        run: |
+          zip -qr release/Nacer_Website_FULL.zip . -x ".git/*" "release/*" "dist/*"
+
+      - name: Upload complete source artifact
         uses: actions/upload-artifact@v4
         with:
           name: HAX_NON_ROOT_WEBSITE_FULL
