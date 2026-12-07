@@ -10,7 +10,7 @@ mkdir -p "$OUT_DIR"
 # Main HAX_NON_ROOT client and Cloudflare Pages Advanced Mode files.
 # IMPORTANT: _worker.js must stay at the dist root so /api-proxy.php is handled
 # by the Pages Worker instead of the static asset server (which returns HTTP 405).
-cp "$ROOT_DIR/index.html" "$ROOT_DIR/client.js" "$ROOT_DIR/_worker.js" "$ROOT_DIR/_headers" "$OUT_DIR/"
+cp "$ROOT_DIR/index.html" "$ROOT_DIR/client.js" "$ROOT_DIR/_worker.js" "$ROOT_DIR/_headers" "$ROOT_DIR/sw.js" "$ROOT_DIR/hax-push.svg" "$OUT_DIR/"
 
 # Keep project data and static assets available at their original paths.
 if [ -d "$ROOT_DIR/config" ]; then
@@ -26,5 +26,7 @@ test -s "$OUT_DIR/index.html"
 test -s "$OUT_DIR/client.js"
 test -s "$OUT_DIR/_worker.js"
 test -s "$OUT_DIR/_headers"
+test -s "$OUT_DIR/sw.js"
+test -s "$OUT_DIR/hax-push.svg"
 
 echo "Cloudflare Pages output prepared at: $OUT_DIR"
