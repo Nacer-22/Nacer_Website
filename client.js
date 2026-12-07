@@ -57,7 +57,7 @@ async function fetchHaxEndpoint(path, options = {}, timeoutMs = 15000) {
     primaryResponse = await fetchWithTimeout(apiUrl(path), options, timeoutMs);
     // Keep normal proxy responses (including validation errors) on the
     // existing path. Retry directly only for proxy/routing/server failures.
-    if (![405, 502, 503, 504].includes(primaryResponse.status)) return primaryResponse;
+    if (![404, 405, 502, 503, 504].includes(primaryResponse.status)) return primaryResponse;
   } catch (error) {
     // A browser-level network/CORS failure rejects fetch without an HTTP status.
     primaryError = error;
@@ -95,7 +95,7 @@ async function haxApi(path, body) {
       if (error && (error.name === 'AbortError' || error.message === 'request_timeout')) {
         throw new Error('استغرق الخادم وقتاً أطول من المعتاد. أعد المحاولة بعد لحظة.');
       }
-      throw new Error('تعذر الاتصال بالخادم. تحقق من الإنترنت ثم حاول مجدداً.');
+      throw new Error(error && error.message ? String(error.message) : 'تعذر الاتصال بالخادم. تحقق من الإنترنت ثم حاول مجدداً.');
     }
 
     const raw = await response.text().catch(() => '');
