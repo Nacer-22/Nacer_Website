@@ -12,10 +12,9 @@ mkdir -p "$OUT_DIR"
 # by the Pages Worker instead of the static asset server (which returns HTTP 405).
 cp "$ROOT_DIR/index.html" "$ROOT_DIR/client.js" "$ROOT_DIR/_worker.js" "$ROOT_DIR/_headers" "$ROOT_DIR/sw.js" "$ROOT_DIR/hax-push.svg" "$OUT_DIR/"
 
-# Keep project data and static assets available at their original paths.
-if [ -d "$ROOT_DIR/config" ]; then
-  cp -R "$ROOT_DIR/config" "$OUT_DIR/config"
-fi
+# Subscription and proxy configuration are intentionally NOT copied to Pages.
+# They remain in the private subscription repository and are served only by
+# the authenticated Railway subscription gateway.
 
 if [ -d "$ROOT_DIR/assets" ]; then
   cp -R "$ROOT_DIR/assets" "$OUT_DIR/assets"
@@ -28,5 +27,6 @@ test -s "$OUT_DIR/_worker.js"
 test -s "$OUT_DIR/_headers"
 test -s "$OUT_DIR/sw.js"
 test -s "$OUT_DIR/hax-push.svg"
+test ! -e "$OUT_DIR/config"
 
 echo "Cloudflare Pages output prepared at: $OUT_DIR"
