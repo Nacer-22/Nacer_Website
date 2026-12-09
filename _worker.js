@@ -35,6 +35,13 @@ export default {
   async fetch(request, env) {
     const url = new URL(request.url);
 
+    // Never serve previously published subscription/config assets, even if an
+    // old deployment or stale static asset is still present in the Pages build.
+    if (url.pathname === "/config" || url.pathname.startsWith("/config/")) {
+      return json({ error: "Not found" }, 404);
+    }
+
+
     // Non-sensitive marker used to confirm that Pages Advanced Mode is active.
     if (url.pathname === "/__hax_worker_health") {
       return json({ ok: true, service: "HAX_NON_ROOT_PAGES_WORKER", version: "20261207-origin-safe" });
